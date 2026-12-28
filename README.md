@@ -13,6 +13,8 @@ Cần Node 20 trở lên, không phải cài thư viện nào.
 
 Chép `index.html`, `styles.css`, `app.js`, `core.js`, `art.js`, `qr.js`, `sheet.js`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `data/`, `icons/` lên một host tĩnh có HTTPS (GitHub Pages, Cloudflare Pages, Netlify). Không cần build. HTTPS là bắt buộc để cài app và dùng offline.
 
+Sửa bất kỳ file nào của app thì chạy `npm run stamp` trước khi đưa lên. Lệnh này ghi mã phiên bản mới vào `sw.js`; thiếu nó thì máy người dùng vẫn giữ bản cũ. `npm test` báo nếu quên.
+
 ## Link, mã QR và tờ A4 cho toà nhà
 
 Chọn địa chỉ ở mục Địa chỉ, nhập các ngày còn thiếu, rồi bấm "Xem và in tờ A4". Link có dạng `#nha=a/arakawa/2/3` hoặc `#nha=b/<mã toà nhà>`, kèm ngày tự nhập như `&cans=3`. Chỉ in sau khi trang đã có địa chỉ chính thức: đổi tên miền thì các tờ đã dán không dùng được nữa.

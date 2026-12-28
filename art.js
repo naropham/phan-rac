@@ -17,6 +17,7 @@ const PATHS = {
   sodai: '<path d="M6 11V7.500A2.5 2.5 0 0 1 8.5 5h7A2.5 2.5 0 0 1 18 7.500V11M3 12.500a1.75 1.75 0 0 1 3.5 0V14h11v-1.500a1.75 1.75 0 0 1 3.5 0V18H3zM5.5 18v2M18.5 18v2"/>',
   shop: '<path d="M5 11v9h14v-9M4 5h16l1 4.500a2.5 2.5 0 0 1-4.5 1 2.6 2.6 0 0 1-4.5 0 2.6 2.6 0 0 1-4.5 0 2.5 2.5 0 0 1-4.5-1zM10 20v-5h4v5"/>',
 };
+PATHS.bell = '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500a2 2 0 0 0 4 0M12 5V3"/>';
 PATHS.drop = PATHS.pin;
 
 export const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${PATHS[name] ?? PATHS.shop}</svg>`;
@@ -68,3 +69,42 @@ export function scene({ time, bags = [], vehicle = 'truck' }) {
   <path class="s-walk" d="M0 222h1200v14H0z"/><path class="s-road" d="M0 236h1200v24H0z"/><path d="M0 249h1200" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="26 22"/>
   ${bags.map(([c, k], i) => bag(c, k, bags.length - 1 - i)).join('')}<g transform="translate(${vehicle === 'tram' ? 860 : 902} 248)">${vehicle === 'tram' ? tram : truck}</g></svg>`;
 }
+
+// ---------- Dải tranh theo mùa ở đầu lịch tháng ----------
+
+const MOTIFS = {
+  winter: '<path d="M0-9V9M-8-4.500 8 4.500M-8 4.500 8-4.500" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+  spring: '<path d="M0 8C-9 3-9-6-3-8L0-5 3-8C9-6 9 3 0 8z" fill="#f49ab5"/>',
+  summer: '<circle r="8" fill="#fff" fill-opacity=".45" stroke="#fff" stroke-width="1.600"/><path d="M-4-3a5 5 0 0 1 4-2" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>',
+  autumn: '<path d="M0-12 3-5 10-7 7-1 12 3 5 4 6 11 0 7-6 11-5 4-12 3-7-1-10-7-3-5z" fill="#d9572f"/>',
+};
+export const season = (m) => ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][m - 1];
+export function seasonArt(m) {
+  const s = season(m);
+  const spots = [[90, 34], [215, 82], [330, 28], [420, 70], [520, 24], [590, 92], [700, 40], [765, 84]];
+  return `<svg class="season-art" viewBox="0 0 800 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <circle class="a-sun" cx="700" cy="46" r="24"/><path class="a-fuji" d="M400 150 524 52q16-10 32 0l124 98z"/><path fill="#fff" d="m494 76 30-24q16-10 32 0l30 24-14 8-14-9-16 11-17-11-15 10z"/>
+    <path class="a-hill" d="M0 150v-20q90-34 190-10t200 4 190-6 220 0v22z"/><path class="a-hill2" d="M0 150v-8q140-22 290-6t270-4 240 2v16z"/>
+    ${spots.map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${i * 47}) scale(${0.7 + (i % 3) * 0.2})"><g class="fall" style="animation-delay:-${i * 1.3}s">${MOTIFS[s]}</g></g>`).join('')}</svg>`;
+}
+
+// ---------- Sơ đồ 7 khu của Arakawa-ku (vị trí tương đối, không đúng tỉ lệ) ----------
+
+const AREAS = {
+  西尾久: ['30,118 170,84 190,204 62,220', 112, 152], 東尾久: ['170,84 300,62 310,192 190,204', 243, 130], 町屋: ['300,62 430,82 435,192 310,192', 369, 130],
+  荒川: ['435,192 430,112 492,132 482,290 330,286 310,192', 402, 236], 南千住: ['492,132 562,112 616,182 600,292 482,290', 548, 212],
+  西日暮里: ['190,204 310,192 322,242 250,322 168,264', 246, 250], 東日暮里: ['322,242 330,286 482,290 470,344 330,352 250,322', 372, 318],
+};
+export function areaMap(selected, names, label) {
+  return `<svg class="map" viewBox="0 20 640 350" role="group" aria-label="${label}">
+    <path class="river" d="M-10 84C90 52 200 36 300 34s140 20 200 56 150 10 160 130v90"/><text class="river-name" x="560" y="76" lang="ja">隅田川</text>
+    ${Object.entries(AREAS).map(([k, [points, x, y]], i) => `<g class="area a${i % 4}" data-town="${k}" role="button" tabindex="0" aria-pressed="${k === selected}" aria-label="${k} ${names[k]}">
+      <polygon points="${points}"/><text x="${x}" y="${y}" lang="ja">${k}</text><text class="ro" x="${x}" y="${y + 17}">${names[k]}</text></g>`).join('')}
+    <path class="rail" d="M476 300C470 240 462 172 400 168S200 182 48 188"/></svg>`;
+}
+
+/** Hình nhỏ của tờ A4 có mã QR. */
+export const poster = () => `<svg class="poster" viewBox="0 0 120 160" aria-hidden="true"><rect x="6" y="8" width="108" height="148" rx="5" fill="#14304a" opacity=".14"/><rect x="4" y="4" width="108" height="148" rx="5" fill="#fff" stroke="#b9c6cf"/>
+  <path d="M14 16h52" stroke="#14304a" stroke-width="6" stroke-linecap="round"/>${['burn', 'nonburn', 'plastic', 'cans', 'paper', 'pet', 'cloth'].map((c, i) =>
+  `<g class="${c}"><rect x="12" y="${26 + i * 11.500}" width="92" height="9" rx="2.500" style="fill:var(--c)"/><rect x="14.500" y="${28 + i * 11.500}" width="5" height="5" rx="1" fill="#fff"/></g>`).join('')}
+  <path d="M12 112h32v32H12z" fill="#14304a"/><path d="M15 115h8v8h-8zM33 115h8v8h-8zM15 133h8v8h-8zM27 116h3v8h-3zM27 128h6v3h-6zM36 128h5v6h-5zM28 136h5v5h-5z" fill="#fff"/><path d="M52 118h50M52 127h42M52 136h46" stroke="#b9c6cf" stroke-width="4" stroke-linecap="round"/></svg>`;

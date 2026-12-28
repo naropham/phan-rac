@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as C from '../core.js';
 import { qrMatrix } from '../qr.js';
 import { TEXT } from '../data/lang.js';
+import { version } from '../tools/stamp.mjs';
 import { ITEMS, CATEGORIES, SOURCES } from '../data/items.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/arakawa.json', import.meta.url)));
@@ -167,4 +168,8 @@ test('nhận địa chỉ dán vào', () => {
 test('món đồ khớp với arakawa-garbage-data.json', () => {
   const main = JSON.parse(readFileSync(new URL('../arakawa-garbage-data.json', import.meta.url))).mon_do;
   assert.deepEqual(main.map((m) => [m.vi, m.ja, m.loai, m.cach_bo, !!m.suy_ra]), ITEMS.map((i) => [i.vi, i.ja, i.cat, i.steps, !!i.inferred]));
+});
+
+test('sw.js mang đúng mã phiên bản (nếu lỗi: chạy npm run stamp)', () => {
+  assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), new RegExp(`VERSION = '${version()}'`));
 });

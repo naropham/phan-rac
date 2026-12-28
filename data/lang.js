@@ -340,6 +340,16 @@ export const TEXT = {
   "Tháo pin và bình ga trước.": ["Remove the batteries and gas canister first.", "先に電池とガスボンベを外す。"],
   "Cạnh tối đa 30cm và không có pin sạc thì bỏ rác không cháy.": ["Up to 30cm and without a rechargeable battery: non-burnable garbage.", "一辺30cmまでで充電池がなければ燃やさないごみ。"],
   "Mảnh xốp có cạnh tối đa 30cm thì bỏ rác nhựa.": ["Foam pieces up to 30cm go in plastic.", "一辺30cmまでの破片はプラスチック。"],
+  "Cháy được": ["Burnable", "燃やす"],
+  "Không cháy": ["Non-burn", "燃やさない"],
+  "Lon, chai": ["Cans, glass", "びん・缶"],
+  "Giấy": ["Paper", "古紙"],
+  "PET, khay": ["PET, trays", "ペット"],
+  "Quần áo": ["Clothes", "古布"],
+  "Lịch của {place}": ["Schedule for {place}", "{place}の収集日"],
+  "Lịch mẫu của {place}": ["Sample schedule: {place}", "見本：{place}"],
+  "Chọn khu trên bản đồ": ["Pick your area on the map", "地図から町名を選ぶ"],
+  "Chạm vào khu bạn ở để điền nhanh. Sơ đồ chỉ cho biết vị trí tương đối, không đúng tỉ lệ.": ["Tap your area to fill it in. The map shows rough positions only and is not to scale.", "お住まいの町名を押すと入力されます。おおよその位置を示す略図です。"],
 
   // Tên món đồ
   "Hộp sữa giấy": ["Milk or juice carton"],

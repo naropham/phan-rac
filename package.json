@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
+    "stamp": "node tools/stamp.mjs",
     "test": "node --test tests/*.test.mjs",
     "data": "node tools/build-data.mjs source/gomi_20261215.csv source/syusyubi_20261228.html"
   }
