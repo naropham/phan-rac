@@ -1,0 +1,167 @@
+// Logic thuần: tính lịch, tìm kiếm, xuất .ics. Không đụng tới DOM để dễ kiểm thử.
+
+export const SCHEDULED = ['burn', 'nonburn', 'plastic', 'cans', 'paper', 'pet', 'cloth'];
+export const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+export const DEADLINE_HOUR = 8;
+
+// ---------- Ngày (chuỗi YYYY-MM-DD, luôn theo giờ Nhật) ----------
+
+export function tokyoNow(now = new Date()) {
+  const jst = new Date(now.getTime() + 9 * 3600e3); // Nhật không có giờ mùa hè
+  return { date: jst.toISOString().slice(0, 10), hour: jst.getUTCHours() };
+}
+const utc = (date) => new Date(date + 'T00:00:00Z');
+export const addDays = (date, n) => new Date(utc(date).getTime() + n * 864e5).toISOString().slice(0, 10);
+export const weekday = (date) => utc(date).getUTCDay();
+export const shortDate = (date) => `${Number(date.slice(8))}/${Number(date.slice(5, 7))}`;
+export const longDate = (date) => `${WEEKDAYS[weekday(date)]}, ${shortDate(date)}`;
+
+// ---------- Lịch ----------
+
+// 荒川区: 31/12 đến 3/1 không thu bất kỳ loại nào.
+export const isNewYearBreak = (date) => ['12-31', '01-01', '01-02', '01-03'].includes(date.slice(5));
+
+export function matchesRule(rule, date) {
+  if (!rule?.d || !rule.d.includes(weekday(date))) return false;
+  const nth = Math.ceil(Number(date.slice(8)) / 7);
+  return !rule.n || rule.n.includes(nth);
+}
+
+// schedule: { burn: rule, ..., newYear: bool }
+export function collectionsOn(schedule, date) {
+  if (schedule.newYear !== false && isNewYearBreak(date)) return [];
+  return SCHEDULED.filter((c) => matchesRule(schedule[c], date));
+}
+
+export function nextCollection(schedule, cat, { date, hour }) {
+  if (!schedule?.[cat]?.d?.length) return null;
+  const start = hour >= DEADLINE_HOUR ? 1 : 0;
+  for (let i = start; i < 100; i++) {
+    const day = addDays(date, i);
+    if (collectionsOn(schedule, day).includes(cat)) return { date: day, inDays: i };
+  }
+  return null;
+}
+
+export function relativeDay(inDays) {
+  return inDays === 0 ? 'hôm nay' : inDays === 1 ? 'ngày mai' : `còn ${inDays} ngày`;
+}
+
+const SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+export function describeRule(rule) {
+  if (!rule || rule.x === 'ask') return 'Chưa rõ ngày';
+  if (rule.x === 'own') return 'Theo lịch riêng của toà nhà';
+  if (rule.x === 'none' || !rule.d.length) return 'Không thu ở khu này';
+  const days = rule.d.map((d) => SHORT[d]).join(' và ');
+  return rule.n ? `${days} lần ${rule.n.join(', ')} trong tháng` : `${days} hằng tuần`;
+}
+
+export function resolveSchedule(data, settings) {
+  if (!settings) return null;
+  let ids = null;
+  if (settings.mode === 'address') {
+    ids = data.areas[settings.town]?.[settings.chome]?.find((e) => e[0] === settings.block)?.slice(1);
+  } else if (settings.mode === 'building') {
+    ids = data.buildings.find((b) => b[0] === settings.building)?.slice(2);
+  }
+  if (!ids && settings.mode !== 'custom') return null;
+  const schedule = { newYear: settings.mode !== 'custom' };
+  SCHEDULED.forEach((c, i) => {
+    schedule[c] = settings.overrides?.[c] ?? (ids ? data.rules[ids[i]] : { x: 'ask' });
+  });
+  return schedule;
+}
+
+// ---------- Tìm kiếm ----------
+
+const kataToHira = (s) => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+export const normalizeText = (s) =>
+  kataToHira(s.normalize('NFKC').toLowerCase()).replace(/[^\p{L}\p{N}\p{M}ー]+/gu, ' ').trim();
+// Chỉ bỏ dấu Latin; giữ dakuten tiếng Nhật (が ≠ か).
+export const stripTones = (s) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').normalize('NFC');
+const isJapanese = (s) => /[\u3040-\u30ff\u3400-\u9fff]/.test(s);
+
+export function buildIndex(items) {
+  return items.map((item) => {
+    const names = [item.vi, ...item.k, item.ja].map(normalizeText);
+    return { item, names, plain: names.map(stripTones) };
+  });
+}
+
+function scoreName(name, query, tokens) {
+  if (name === query) return 100;
+  if (isJapanese(query)) {
+    if (name.startsWith(query)) return 80;
+    if (name.includes(query)) return 65;
+    return query.length > name.length && name.length >= 2 && isJapanese(name) && query.includes(name) ? 40 : 0;
+  }
+  if (name.startsWith(query + ' ')) return 85;
+  if (` ${name} `.includes(` ${query} `)) return 75;
+  const words = name.split(' ');
+  if (name.startsWith(query)) return 70;
+  if (tokens.every((t, i) => (i < tokens.length - 1 ? words.includes(t) : words.some((w) => w.startsWith(t))))) return 55;
+  // Câu dài hơn tên món: "vứt hộp sữa ở đâu"
+  if (words.length > 1 && ` ${query} `.includes(` ${name} `)) return 45 + words.length;
+  return 0;
+}
+
+export function search(index, rawQuery, limit = 20) {
+  const query = normalizeText(rawQuery);
+  if (!query) return [];
+  const plainQuery = stripTones(query);
+  const tokens = query.split(' ');
+  const plainTokens = plainQuery.split(' ');
+  const hits = [];
+  for (const e of index) {
+    let best = 0;
+    e.names.forEach((n, i) => {
+      const exact = scoreName(n, query, tokens);
+      // Khớp có dấu được ưu tiên hơn khớp không dấu ("dầu" không nên ra "đầu" trước).
+      const s = Math.max(exact && exact + 10, scoreName(e.plain[i], plainQuery, plainTokens));
+      best = Math.max(best, s - (i === 0 ? 0 : 1));
+    });
+    if (best) hits.push({ item: e.item, score: best });
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, limit).map((h) => h.item);
+}
+
+// ---------- Xuất lịch .ics ----------
+
+const icsEscape = (s) => s.replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+
+function fold(line) {
+  const enc = new TextEncoder();
+  let out = '', size = 0;
+  for (const ch of line) {
+    const n = enc.encode(ch).length;
+    if (size + n > 74) { out += '\r\n '; size = 1; }
+    out += ch; size += n;
+  }
+  return out;
+}
+
+const icsTime = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
+
+export function buildIcs(schedule, { from, days = 180, when = 'morning', time = '07:00', names, stamp = Date.now() }) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//phan-rac//VI', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Lịch vứt rác'];
+  let count = 0;
+  for (let i = 0; i < days; i++) {
+    const date = addDays(from, i);
+    const cats = collectionsOn(schedule, date);
+    if (!cats.length) continue;
+    const alarmDate = when === 'evening' ? addDays(date, -1) : date;
+    const start = Date.parse(`${alarmDate}T${time}:00+09:00`);
+    if (start <= stamp) continue;
+    count++;
+    const list = cats.map((c) => names[c].vi).join(' + ');
+    const title = when === 'evening' ? `Mai vứt: ${list}` : `Vứt rác: ${list}`;
+    const detail = `${cats.map((c) => `${names[c].vi} (${names[c].ja})`).join('\n')}\nMang ra trước 8:00 sáng ${longDate(date)}.`
+      + (when === 'evening' ? ' Tối nay chỉ phân loại sẵn, đừng mang ra từ đêm.' : '');
+    lines.push('BEGIN:VEVENT', `UID:${date}@phan-rac`, `DTSTAMP:${icsTime(stamp)}`, `DTSTART:${icsTime(start)}`,
+      `DTEND:${icsTime(start + 15 * 60e3)}`, `SUMMARY:${icsEscape(title)}`, `DESCRIPTION:${icsEscape(detail)}`, 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return { text: lines.map(fold).join('\r\n') + '\r\n', count };
+}

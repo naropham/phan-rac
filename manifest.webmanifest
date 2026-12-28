@@ -1,0 +1,18 @@
+{
+  "name": "Phân rác Arakawa",
+  "short_name": "Phân rác",
+  "description": "Lịch thu gom rác và tra cứu phân loại ở Arakawa-ku, Tokyo",
+  "lang": "vi",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f8",
+  "theme_color": "#16324a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Tra cứu món đồ", "url": "./#tra-cuu" }, { "name": "Lịch tháng", "url": "./#lich" }]
+}
