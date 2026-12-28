@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as C from '../core.js';
 import { qrMatrix } from '../qr.js';
+import { TEXT } from '../data/lang.js';
 import { ITEMS, CATEGORIES, SOURCES } from '../data/items.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/arakawa.json', import.meta.url)));
@@ -130,4 +131,40 @@ test('mã QR: đúng kích thước, link quá dài thì báo lỗi', () => {
   assert.equal(qrMatrix('a'.repeat(15)).length, 25);
   assert.equal(qrMatrix('a'.repeat(213)).length, 57);
   assert.throws(() => qrMatrix('a'.repeat(214)), RangeError);
+});
+
+test('bảng dịch: không thiếu câu nào, giữ đủ {biến} và thẻ HTML', () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const keys = new Set(['Chưa rõ ngày', 'Theo lịch riêng của toà nhà', 'Không thu ở khu này']);
+  for (const f of ['app.js', 'sheet.js', 'i18n.js', 'core.js']) {
+    for (const m of read(f).matchAll(/[^\w](?:_|own|tr)\('((?:[^'\\]|\\.)*)'/g)) keys.add(m[1]);
+  }
+  for (const m of read('index.html').matchAll(/data-t>([^<]+)/g)) keys.add(m[1]);
+  for (const m of read('app.js').match(/EXAMPLES = \[(.*)\]/)[1].matchAll(/'([^']+)'/g)) keys.add(m[1]);
+  for (const c of Object.values(CATEGORIES)) keys.add(c.vi).add(c.how);
+  for (const i of ITEMS) for (const s of [...i.steps, i.note, i.danger, ...(i.parts ?? []).map((p) => p[0])]) if (s) keys.add(s);
+  assert.ok(keys.size > 300);
+  // Tham số tên _ sẽ che mất hàm dịch.
+  for (const f of ['app.js', 'sheet.js']) assert.doesNotMatch(read(f), /\(_[,)]|: _[,\s}]*\.\.\./, f);
+  const shape = (s) => (s.match(/\{\w+\}|<[^>]+>/g) ?? []).sort().join();
+  for (const k of keys) {
+    assert.ok(TEXT[k]?.[0] && TEXT[k]?.[1], `thiếu bản dịch: ${k}`);
+    for (const t of TEXT[k]) assert.equal(shape(t), shape(k), k);
+  }
+  for (const i of ITEMS) assert.ok(TEXT[i.vi]?.[0], `thiếu tên tiếng Anh: ${i.vi}`);
+});
+
+test('nhận địa chỉ dán vào', () => {
+  const cases = {
+    '〒116-0002 東京都荒川区荒川2丁目3番4号': { town: '荒川', chome: '2', block: '3番' }, '116-0001': { town: '町屋' },
+    '2-3-4 Machiya, Arakawa-ku, Tokyo': { town: '町屋', chome: '2', block: '3番' }, 'Nishi-Nippori 5-1-2': { town: '西日暮里', chome: '5', block: '1番' },
+    東尾久7丁目2番1号: { town: '東尾久', chome: '7', block: '全域' }, '荒川区西尾久８－４４－１': { town: '西尾久', chome: '8', hint: '44番' },
+  };
+  for (const [text, want] of Object.entries(cases)) assert.deepEqual(C.parseAddress(data, text), want, text);
+  assert.equal(C.parseAddress(data, '足立区千住1-1'), null);
+});
+
+test('món đồ khớp với arakawa-garbage-data.json', () => {
+  const main = JSON.parse(readFileSync(new URL('../arakawa-garbage-data.json', import.meta.url))).mon_do;
+  assert.deepEqual(main.map((m) => [m.vi, m.ja, m.loai, m.cach_bo, !!m.suy_ra]), ITEMS.map((i) => [i.vi, i.ja, i.cat, i.steps, !!i.inferred]));
 });

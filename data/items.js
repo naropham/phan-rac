@@ -35,6 +35,15 @@ const LAWAPP = 'Hỏi cửa hàng đã bán hoặc cửa hàng điện máy đ�
 const RECHARGE = 'Dùng cho cạn pin|Dán băng keo cách điện vào các cực kim loại|Mang đến hộp thu hồi ở cơ sở của quận, hoặc cửa hàng điện máy có tham gia JBRC';
 const FIRE = 'Không bỏ vào bất kỳ túi rác nào: pin bị ép trong xe rác có thể gây cháy.';
 const SMALLBOX = 'Tháo pin và thẻ nhớ|Bỏ vào hộp vàng thu đồ điện nhỏ (khe 30×15cm) ở trụ sở quận hoặc ふれあい館';
+const BURN = 'Bỏ túi rác cháy được';
+const TIED = 'Gói kín|Bỏ túi rác cháy được';
+const METAL = 'Bỏ túi rác không cháy';
+const NOBATT = 'Tháo pin|Bỏ túi rác không cháy';
+const ASK = 'Quận không thu|Hỏi nơi bán, hãng sản xuất hoặc gọi 03-3892-4671';
+const OVER = 'Cạnh trên 30cm là rác cồng kềnh.';
+const UNDER = 'Cạnh tối đa 30cm: bọc giấy, ghi 「キケン」, bỏ rác không cháy.';
+const UNDERE = 'Cạnh tối đa 30cm và không có pin sạc thì bỏ rác không cháy.';
+const RECH = 'Loại có pin sạc: mang đến điểm thu hồi.';
 
 export const ITEMS = [
   // Giấy
@@ -161,4 +170,76 @@ export const ITEMS = [
   it('sodai', 'sodai', 'Thảm', 'じゅうたん・カーペット', 'thảm trải sàn|かーぺっと|ラグ|carpet', SODAI, inf),
   it('sodai', 'plastic', 'Thùng nhựa đựng quần áo', '衣装ケース', 'tủ nhựa|hộp nhựa lớn|いしょうけーす|収納ケース', SODAI),
   it('sodai', 'sodai', 'Quạt điện, máy hút bụi, lò sưởi', '扇風機・掃除機・ストーブ', 'quạt điện|quạt máy|quạt cây|máy hút bụi|máy sưởi|lò sưởi|せんぷうき|そうじき|すとーぶ|ヒーター|vacuum', SODAI, { note: 'Máy hút bụi không dây: tháo pin sạc mang đến điểm thu hồi.', inferred: true }),
+
+  // Bổ sung theo quy tắc chung của quận (vật liệu, kích thước)
+  it('burn', 'gomi', 'Nến', 'ろうそく', 'đèn cầy|sáp thơm|キャンドル|candle', BURN, inf),
+  it('burn', 'gomi', 'Bút bi, bút chì, bút lông', 'ペン・鉛筆', 'bút|viết|bút mực|bút màu|えんぴつ|ボールペン|pen|pencil', BURN, inf),
+  it('burn', 'gomi', 'Thớt gỗ, đồ gỗ nhỏ', '木製品', 'thớt|muôi gỗ|khung gỗ|đồ gỗ|まな板|まないた|木箱|wood', BURN, { note: OVER, inferred: true }),
+  it('burn', 'gomi', 'Miếng rửa chén', 'スポンジ', 'mút rửa bát|miếng rửa bát|bọt biển|すぽんじ|sponge', BURN, inf),
+  it('burn', 'gomi', 'Tăm bông, bông tẩy trang', '綿棒・コットン', 'bông ngoáy tai|bông gòn|めんぼう|cotton swab', BURN, inf),
+  it('burn', 'gomi', 'Khăn ướt', 'ウェットティッシュ', 'khăn giấy ướt|giấy ướt|おしりふき|wet wipes', BURN, { parts: [['Vỏ gói nhựa', 'plastic']], inferred: true }),
+  it('burn', 'gomi', 'Gói hút ẩm, túi gel giữ lạnh', '乾燥剤・保冷剤', 'gói chống ẩm|túi chườm lạnh|đá gel|かんそうざい|ほれいざい|ice pack', BURN, { note: 'Không đổ gel vào bồn rửa.', inferred: true }),
+  it('burn', 'gomi', 'Tóc, móng tay, bụi quét nhà', '髪の毛・ほこり', 'tóc|móng tay|bụi|rác quét nhà|かみのけ|ほこり|dust', TIED, inf),
+  it('burn', 'gomi', 'Túi rác máy hút bụi', '掃除機の紙パック', 'túi máy hút bụi|そうじきのごみ|vacuum bag', TIED, inf),
+  it('burn', 'gomi', 'Băng cá nhân, bông băng', '絆創膏・ガーゼ', 'băng gạc|urgo|gạc|ばんそうこう|ガーゼ|包帯|bandage', TIED, inf),
+  it('burn', 'medical', 'Thuốc viên còn thừa', '飲み残しの薬', 'thuốc|thuốc hết hạn|thuốc viên|thuốc tây|くすり|薬|medicine', 'Lấy ra khỏi vỉ, gói vào giấy|Bỏ túi rác cháy được', { parts: [['Vỉ thuốc', 'plastic']], note: 'Đừng đổ xuống bồn cầu, bồn rửa.', inferred: true }),
+  it('burn', 'gomi', 'Bao cao su', 'コンドーム', 'bcs|こんどーむ|condom', TIED, inf),
+  it('burn', 'gomi', 'Mũ, nón vải', '帽子', 'mũ|nón|mũ lưỡi trai|ぼうし|hat|cap hat', BURN, inf),
+  it('burn', 'gomi', 'Kẹo cao su', 'ガム', 'bã kẹo cao su|singum|がむ|chewing gum', 'Gói vào giấy|Bỏ túi rác cháy được', inf),
+  it('burn', 'paper', 'Hộp pizza dính dầu', '油の付いたピザの箱', 'hộp pizza|hộp giấy dính dầu|ぴざのはこ|pizza box', BURN, { note: 'Phần còn sạch thì bỏ giấy tái chế.', inferred: true }),
+  it('burn', 'paper', 'Giấy nến, giấy nướng bánh', 'クッキングシート', 'giấy nướng|giấy sáp|くっきんぐしーと|baking paper', BURN, inf),
+  it('paper', 'paper', 'Lịch treo tường, lịch bàn', 'カレンダー', 'lịch cũ|lịch giấy|かれんだー|calendar', 'Gỡ phần kim loại, nhựa|Buộc bằng dây', inf),
+  it('paper', 'paper', 'Phong bì, thư', '封筒・手紙', 'bì thư|thư từ|bao thư|ふうとう|はがき|envelope', 'Gỡ cửa sổ nhựa và băng keo|Buộc bằng dây, hoặc cho vào túi giấy rồi buộc miệng', { note: 'Giấy có thông tin cá nhân có thể bỏ rác cháy được.', inferred: true }),
+  it('paper', 'paper', 'Hộp giày, hộp thuốc bằng giấy', '靴の箱・薬の箱', 'hộp giày|hộp thuốc|hộp quà|くつのはこ|shoe box', 'Ép phẳng|Buộc bằng dây', inf),
+
+  it('plastic', 'plastic', 'Hộp sữa chua, hộp pudding', 'ヨーグルト・プリンの容器', 'hộp sữa chua|hũ sữa chua|hộp da ua|よーぐると|プリン|yogurt cup', WASH, { note: 'Hộp giấy thì bỏ rác cháy được.', inferred: true }),
+  it('plastic', 'plastic', 'Hộp đậu phụ', '豆腐の容器', 'hộp đậu hũ|hộp tàu hũ|とうふ|tofu', WASH, inf),
+  it('plastic', 'plastic', 'Ly nhựa trà sữa, cà phê', 'プラスチックカップ', 'ly trà sữa|cốc trà sữa|ly nhựa|cốc nhựa|ぷらかっぷ|タピオカ|plastic cup', 'Đổ hết nước, thức ăn thừa|' + WASH, { note: DIRTY, inferred: true }),
+  it('plastic', 'plastic', 'Túi bánh mì, vỏ cơm nắm', 'パンの袋・おにぎりの包装', 'bao bánh mì|vỏ onigiri|ぱんのふくろ|おにぎり|bread bag', 'Rũ sạch vụn|Bỏ chung túi nhựa', inf),
+  it('plastic', 'plastic', 'Bao gạo nhựa', '米袋', 'bao gạo|túi gạo|こめぶくろ|rice bag', 'Rũ sạch vụn|Bỏ chung túi nhựa', { note: 'Bao gạo bằng giấy thì bỏ giấy tái chế.', inferred: true }),
+  it('plastic', 'plastic', 'Hộp dâu, hộp cà chua, túi lưới trái cây', '果物のパック・ネット', 'hộp trái cây|túi lưới|lưới hành|みかんのねっと|いちごパック|fruit box', WASH, inf),
+  it('plastic', 'plastic', 'Tuýp kem đánh răng', '歯磨き粉のチューブ', 'kem đánh răng|vỏ kem đánh răng|はみがきこ|toothpaste', 'Dùng hết, tráng sạch|Bỏ chung túi nhựa', { note: DIRTY, inferred: true }),
+  it('plastic', 'plastic', 'Lọ mỹ phẩm bằng nhựa', '化粧品のプラスチック容器', 'lọ kem nhựa|chai sữa rửa mặt|chai kem chống nắng|hộp phấn|日焼け止め|cosmetic bottle', 'Dùng hết, tráng sạch|Bỏ chung túi nhựa', { note: DIRTY, inferred: true }),
+  it('plastic', 'plastic', 'Bìa hồ sơ nhựa', 'クリアファイル', 'bìa nhựa|file nhựa|bìa lá|くりあふぁいる|clear file', 'Lấy hết giấy ra|Bỏ chung túi nhựa', { note: 'Bìa còng có kim loại thì không bỏ vào nhựa.', inferred: true }),
+  it('plastic', 'plastic', 'Bát đĩa nhựa', 'プラスチックの食器', 'chén nhựa|đĩa nhựa|bát nhựa|tô nhựa|ぷらすちっくのしょっき|plastic plate', WASH, inf),
+  it('plastic', 'plastic', 'Chậu cây nhựa nhỏ', 'プラスチックの植木鉢', 'chậu hoa nhựa|bầu cây|うえきばち|plant pot', 'Đổ hết đất, rửa sạch|Bỏ chung túi nhựa', { note: OVER, inferred: true }),
+
+  it('cans', 'cans', 'Chai nước mắm, nước tương thủy tinh', '調味料のびん', 'chai nước mắm|chai nước tương thủy tinh|chai giấm|lọ gia vị|hũ gia vị|しょうゆのびん|sauce bottle', 'Tháo nắp|Tráng sơ bên trong|Bỏ nhẹ tay vào container, mang túi về', { note: 'Chai đựng dầu thì bỏ rác không cháy.', inferred: true }),
+  it('cans', 'cans', 'Chai nước tăng lực', '栄養ドリンクのびん', 'nước tăng lực|chai thuốc bổ|えいようどりんく|energy drink', 'Tháo nắp|Tráng sơ bên trong|Bỏ nhẹ tay vào container, mang túi về', inf),
+
+  it('nonburn', 'gomi', 'Nắp kim loại', '金属のふた', 'nắp bia|nắp khoén|nắp hũ|おうかん|王冠|metal lid', METAL, inf),
+  it('nonburn', 'gomi', 'Bình giữ nhiệt', '水筒・魔法びん', 'bình nước|phích nước|bình inox|すいとう|タンブラー|thermos', METAL, inf),
+  it('nonburn', 'gomi', 'Dây điện, ổ cắm nối dài', '延長コード', 'dây nối dài|ổ điện|dây cáp|えんちょうこーど|ケーブル|extension cord', 'Cuộn gọn, buộc lại|Bỏ túi rác không cháy', inf),
+  it('nonburn', 'gomi', 'Chuột máy tính, tai nghe có dây', 'マウス・有線イヤホン', 'chuột|tai nghe|まうす|イヤホン|mouse|earphones', NOBATT, { note: RECH, inferred: true }),
+  it('nonburn', 'gomi', 'Điều khiển từ xa', 'リモコン', 'remote|đồ bấm|りもこん|remote control', NOBATT, inf),
+  it('nonburn', 'gomi', 'Đồng hồ', '時計', 'đồng hồ treo tường|đồng hồ đeo tay|đồng hồ báo thức|とけい|腕時計|clock|watch', NOBATT, { note: 'Đồng hồ thông minh có pin sạc: mang đến điểm thu hồi.', inferred: true }),
+  it('nonburn', 'gomi', 'Đèn pin', '懐中電灯', 'đèn pin cầm tay|かいちゅうでんとう|flashlight', NOBATT, { note: RECH, inferred: true }),
+  it('nonburn', 'gomi', 'Cân nhà bếp, cân sức khỏe', 'はかり・体重計', 'cân|cân điện tử|cân bếp|たいじゅうけい|scale', NOBATT, { note: OVER, inferred: true }),
+  it('nonburn', 'gomi', 'Lò nướng bánh mì, máy xay sinh tố', 'トースター・ミキサー', 'lò nướng|máy xay|máy pha cà phê|máy nướng bánh mì|とーすたー|みきさー|コーヒーメーカー|toaster|blender', 'Kiểm tra không có pin sạc bên trong|Bỏ túi rác không cháy', { note: OVER, inferred: true }),
+  it('nonburn', 'gomi', 'Chậu cây bằng đất nung, sứ', '陶器の植木鉢', 'chậu sứ|chậu đất|とうきのうえきばち|clay pot', 'Đổ hết đất, rửa sạch|Bỏ túi rác không cháy', { note: OVER, inferred: true }),
+  it('nonburn', 'gomi', 'Bình hoa', '花びん', 'lọ hoa|かびん|花瓶|vase', 'Đồ vỡ: bọc giấy, ghi 「キケン」|Bỏ túi rác không cháy', inf),
+  it('nonburn', 'gomi', 'Búa, kìm, tua vít', '工具', 'dụng cụ|tuốc nơ vít|cờ lê|cưa|こうぐ|ドライバー|tools', 'Bọc đầu nhọn, ghi 「キケン」|Bỏ túi rác không cháy', { note: OVER, inferred: true }),
+  it('nonburn', 'gomi', 'Ổ khóa, chìa khóa', '鍵・錠前', 'chìa khóa|khóa|かぎ|key|lock', METAL, inf),
+  it('nonburn', 'gomi', 'Kính mắt', 'めがね', 'mắt kính|kính cận|kính râm|眼鏡|サングラス|glasses', METAL, inf),
+  it('nonburn', 'gomi', 'Vung nồi, vỉ nướng', '鍋のふた・焼き網', 'nắp nồi|vung|vỉ nướng|lưới nướng|やきあみ|pot lid', METAL, { note: OVER, inferred: true }),
+
+  it('drop', 'recharge', 'Đồng hồ thông minh, tay cầm chơi game', 'スマートウォッチ・ゲームコントローラー', 'smartwatch|apple watch|tay cầm|すまーとうぉっち|コントローラー|controller', RECHARGE, { danger: FIRE, inferred: true }),
+
+  it('shop', 'gomi', 'Bình chữa cháy', '消火器', 'bình cứu hỏa|しょうかき|fire extinguisher', ASK, { danger: 'Không bỏ vào túi rác: bình có áp suất.', inferred: true }),
+  it('shop', 'gomi', 'Lốp xe', 'タイヤ', 'vỏ xe|bánh xe|たいや|tire', ASK, inf),
+  it('shop', 'gomi', 'Xe máy', 'バイク', 'mô tô|xe tay ga|ばいく|原付|motorcycle', ASK, inf),
+  it('shop', 'gomi', 'Bình gas lớn', 'プロパンガスボンベ', 'bình gas nấu ăn|bình ga lớn|ぷろぱん|propane', ASK, { danger: 'Không bỏ vào túi rác: bình có áp suất.', inferred: true }),
+  it('shop', 'gomi', 'Đất, cát, đá, gạch', '土・砂・石・ブロック', 'đất trồng cây|cát|đá|gạch|つち|すな|いし|soil', ASK, inf),
+
+  it('sodai', 'sodai', 'Gương lớn', '姿見', 'gương đứng|gương soi|すがたみ|mirror', SODAI, { note: UNDER, inferred: true }),
+  it('sodai', 'sodai', 'Sào phơi đồ, giàn phơi', '物干し竿・物干し台', 'cây phơi đồ|giàn phơi|ものほしざお|drying rack', SODAI, inf),
+  it('sodai', 'sodai', 'Xe đẩy em bé, ghế ô tô trẻ em', 'ベビーカー・チャイルドシート', 'xe nôi|xe đẩy|べびーかー|stroller', SODAI, inf),
+  it('sodai', 'sodai', 'Nôi, cũi em bé', 'ベビーベッド', 'nôi|cũi|べびーべっど|crib', SODAI, inf),
+  it('sodai', 'sodai', 'Bàn sưởi kotatsu', 'こたつ', 'kotatsu|bàn kotatsu', SODAI, inf),
+  it('sodai', 'sodai', 'Bếp ga', 'ガスコンロ', 'bếp gas|bếp|がすこんろ|gas stove', SODAI, { note: 'Tháo pin và bình ga trước.', inferred: true }),
+  it('sodai', 'sodai', 'Máy lọc không khí, máy hút ẩm', '空気清浄機・除湿機', 'máy lọc khí|máy tạo ẩm|くうきせいじょうき|加湿器|じょしつき|air purifier', SODAI, { note: UNDERE, inferred: true }),
+  it('sodai', 'sodai', 'Thang', '脚立・はしご', 'thang gấp|きゃたつ|ladder', SODAI, inf),
+  it('sodai', 'sodai', 'Đàn guitar, đàn piano điện', 'ギター・電子ピアノ', 'guitar|đàn|piano|organ|ぎたー|キーボード楽器', SODAI, inf),
+  it('sodai', 'sodai', 'Gậy golf, ván trượt', 'ゴルフクラブ・スキー板', 'gậy đánh golf|ván trượt tuyết|すきー|スノーボード|golf club', SODAI, inf),
+  it('sodai', 'sodai', 'Thùng xốp lớn', '大きな発泡スチロール箱', 'thùng xốp|hộp xốp lớn|はっぽうすちろーる|foam box', SODAI, { note: 'Mảnh xốp có cạnh tối đa 30cm thì bỏ rác nhựa.', inferred: true }),
 ];

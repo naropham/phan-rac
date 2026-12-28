@@ -14,6 +14,8 @@ const utc = (date) => new Date(date + 'T00:00:00Z');
 export const addDays = (date, n) => new Date(utc(date).getTime() + n * 864e5).toISOString().slice(0, 10);
 export const weekday = (date) => utc(date).getUTCDay();
 export const shortDate = (date) => `${Number(date.slice(8))}/${Number(date.slice(5, 7))}`;
+// Điền {tên} trong câu; i18n.js dùng chung.
+export const fill = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
 export const longDate = (date) => `${WEEKDAYS[weekday(date)]}, ${shortDate(date)}`;
 
 // ---------- Lịch ----------
@@ -132,11 +134,46 @@ export const normalizeText = (s) =>
 // Chỉ bỏ dấu Latin; giữ dakuten tiếng Nhật (が ≠ か).
 export const stripTones = (s) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').normalize('NFC');
+
+// ---------- Nhận địa chỉ dán vào ----------
+
+const POSTCODES = { 1160001: '町屋', 1160002: '荒川', 1160003: '南千住', 1160011: '西尾久', 1160012: '東尾久', 1160013: '西日暮里', 1160014: '東日暮里' };
+
+/** Trả về { town, chome?, block?, hint? }; hint = số 番 có nhiều dòng, người dùng phải tự chọn. */
+export function parseAddress(data, raw) {
+  let s = raw.normalize('NFKC').toLowerCase().replace(/[一二三四五六七八九](?=丁目)/g, (c) => '一二三四五六七八九'.indexOf(c) + 1);
+  let town;
+  s = s.replace(/〒?\s*(116)[-‐−–ー\s]?(\d{4})(?!\d)/, (_, a, b) => { town = POSTCODES[a + b]; return ' '; });
+  s = s.replace(/荒川区|arakawa[\s-]*(ku|city|ward)\b/g, ' ');
+  // 荒川 cũng là tên quận nên xét sau cùng.
+  const names = Object.keys(TOWNS).sort((a, b) => (a === '荒川') - (b === '荒川'));
+  let rest = s;
+  for (const name of names) {
+    const romaji = new RegExp(TOWNS[name].toLowerCase().replace(/^(minami|higashi|nishi)/, '$1[\\s-]*'));
+    const at = s.includes(name) ? [s.indexOf(name), name.length] : romaji.test(s) ? [s.search(romaji), s.match(romaji)[0].length] : null;
+    if (!at) continue;
+    town = name;
+    const after = s.slice(at[0] + at[1]);
+    rest = /\d/.test(after) ? after : s.slice(0, at[0]);
+    break;
+  }
+  if (!town) return null;
+  const [chome, number] = rest.match(/\d+/g)?.map((n) => String(Number(n))) ?? [];
+  const blocks = data.areas[town]?.[chome]?.map((e) => e[0]);
+  if (!blocks) return { town };
+  if (blocks.length === 1) return { town, chome, block: blocks[0] };
+  const near = blocks.filter((b) => number && b.startsWith(`${number}番`));
+  if (near.length === 1 && near[0] === `${number}番`) return { town, chome, block: near[0] };
+  return near.length ? { town, chome, hint: `${number}番` } : { town, chome };
+}
+
+// ---------- Tìm kiếm (tiếp) ----------
+
 const isJapanese = (s) => /[\u3040-\u30ff\u3400-\u9fff]/.test(s);
 
-export function buildIndex(items) {
+export function buildIndex(items, extra = () => []) {
   return items.map((item) => {
-    const names = [item.vi, ...item.k, item.ja].map(normalizeText);
+    const names = [item.vi, ...item.k, item.ja, ...extra(item)].map(normalizeText);
     return { item, names, plain: names.map(stripTones) };
   });
 }
@@ -195,8 +232,8 @@ function fold(line) {
 
 const icsTime = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
 
-export function buildIcs(schedule, { from, days = 180, when = 'morning', time = '07:00', names, stamp = Date.now() }) {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//phan-rac//VI', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Lịch vứt rác'];
+export function buildIcs(schedule, { from, days = 365, when = 'morning', time = '07:00', names, stamp = Date.now(), tr = fill, day = longDate }) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//phan-rac//VI', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${icsEscape(tr('Lịch vứt rác'))}`];
   let count = 0;
   for (let i = 0; i < days; i++) {
     const date = addDays(from, i);
@@ -206,10 +243,10 @@ export function buildIcs(schedule, { from, days = 180, when = 'morning', time = 
     const start = Date.parse(`${alarmDate}T${time}:00+09:00`);
     if (start <= stamp) continue;
     count++;
-    const list = cats.map((c) => names[c].vi).join(' + ');
-    const title = when === 'evening' ? `Mai vứt: ${list}` : `Vứt rác: ${list}`;
-    const detail = `${cats.map((c) => `${names[c].vi} (${names[c].ja})`).join('\n')}\nMang ra trước 8:00 sáng ${longDate(date)}.`
-      + (when === 'evening' ? ' Tối nay chỉ phân loại sẵn, đừng mang ra từ đêm.' : '');
+    const list = cats.map((c) => tr(names[c].vi)).join(' + ');
+    const title = when === 'evening' ? tr('Mai vứt: {list}', { list }) : tr('Vứt rác: {list}', { list });
+    const detail = `${cats.map((c) => { const name = tr(names[c].vi); return name === names[c].ja ? name : `${name} (${names[c].ja})`; }).join('\n')}\n${tr('Mang ra trước 8:00 sáng {date}.', { date: day(date) })}`
+      + (when === 'evening' ? ` ${tr('Tối nay chỉ phân loại sẵn, đừng mang ra từ đêm.')}` : '');
     lines.push('BEGIN:VEVENT', `UID:${date}@phan-rac`, `DTSTAMP:${icsTime(stamp)}`, `DTSTART:${icsTime(start)}`,
       `DTEND:${icsTime(start + 15 * 60e3)}`, `SUMMARY:${icsEscape(title)}`, `DESCRIPTION:${icsEscape(detail)}`, 'TRANSP:TRANSPARENT',
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');

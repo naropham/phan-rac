@@ -1,6 +1,6 @@
 // Ưu tiên mạng để lịch luôn mới; mất mạng thì dùng bản đã lưu.
 const CACHE = 'phan-rac-v3';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'core.js', 'art.js', 'qr.js', 'sheet.js', 'data/items.js', 'data/arakawa.json',
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'core.js', 'art.js', 'qr.js', 'sheet.js', 'i18n.js', 'data/items.js', 'data/lang.js', 'data/arakawa.json',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
