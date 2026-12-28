@@ -3,6 +3,7 @@ import { ITEMS, CATEGORIES, SOURCES } from './data/items.js';
 import { icon, scene, season, seasonArt, areaMap, poster } from './art.js';
 import { qrSvg } from './qr.js';
 import { mountStreet } from './street.js';
+import { setSky } from './sky.js';
 import { sheet, isUnknown } from './sheet.js';
 import * as L from './i18n.js';
 import { _ } from './i18n.js';
@@ -420,6 +421,8 @@ function render(enter = false) {
   drawnFor = `${now.date}/${now.hour >= C.DEADLINE_HOUR}`;
   view.innerHTML = VIEWS[route()]();
   view.classList.toggle('enter', enter);
+  // Trang Lịch: nền đi theo mùa của tháng đang xem.
+  setSky(season(Number((route() === 'lich' && schedule() && month ? month : now.date).slice(5, 7))));
   mountStreet(view.querySelector('.stage'), { time: timeOfDay(now.hour), season: season(Number(now.date.slice(5, 7))) });
   const tab = ['to-in', 'nha'].includes(route()) ? 'dia-chi' : route();
   document.querySelector('nav').style.setProperty('--i', Object.keys(VIEWS).indexOf(tab));

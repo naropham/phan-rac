@@ -1,6 +1,8 @@
 // Ảnh đường phố thật dựng thành 3D ở đầu trang: WebGL dò tia qua bản đồ chiều sâu, máy quay trôi nhẹ và theo con trỏ.
 // Không có WebGL thì CSS vẫn hiện ảnh tĩnh ở cùng khung hình.
 
+import { program, buffer } from './gl.js';
+
 const PHOTO = 'img/tokyo-tram.webp', DEPTH = 'img/tokyo-tram-depth.webp'; // depth: R độ gần, G bầu trời, B chỗ phát sáng
 const RATIO = 1920 / 1272;
 const LIGHT = { // [đêm, đèn, màu phủ, trời trên, trời dưới, mức thay trời]
@@ -56,23 +58,6 @@ let gl, scene, dots, ready = false, frame = 0, visible = true, look = LIGHT.day,
 let clock = 0, before = 0;
 const aim = { x: 0, y: 0 }, at = { x: 0, y: 0 };
 
-function program(vs, fs) {
-  const p = gl.createProgram();
-  for (const [type, code] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(p, s);
-  }
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'shader');
-  const u = {};
-  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const { name } = gl.getActiveUniform(p, i); u[name] = gl.getUniformLocation(p, name); }
-  return { p, u, a: gl.getAttribLocation(p, 'a') };
-}
-function buffer(values) {
-  const b = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
-  return b;
-}
 async function texture(unit, src) {
   const img = new Image();
   img.src = src;
@@ -87,8 +72,8 @@ let starting;
 async function start() {
   gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   if (!gl) throw new Error('webgl');
-  scene = { ...program(QUAD, SCENE), b: buffer([-1, -1, 3, -1, -1, 3]) };
-  dots = { ...program(DOTS, DOT), b: buffer(Array.from({ length: 46 * 4 }, Math.random)) };
+  scene = { ...program(gl, QUAD, SCENE), b: buffer(gl, [-1, -1, 3, -1, -1, 3]) };
+  dots = { ...program(gl, DOTS, DOT), b: buffer(gl, Array.from({ length: 46 * 4 }, Math.random)) };
   await Promise.all([texture(0, PHOTO), texture(1, DEPTH)]);
   ready = true;
 }
@@ -111,8 +96,8 @@ function draw() {
   gl.disable(gl.BLEND);
   gl.useProgram(scene.p);
   gl.bindBuffer(gl.ARRAY_BUFFER, scene.b);
-  gl.enableVertexAttribArray(scene.a);
-  gl.vertexAttribPointer(scene.a, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(scene.a.a);
+  gl.vertexAttribPointer(scene.a.a, 2, gl.FLOAT, false, 0, 0);
   const u = scene.u;
   gl.uniform1i(u.photo, 0); gl.uniform1i(u.map, 1);
   gl.uniform4fv(u.crop, crop); gl.uniform3fv(u.cam, cam); gl.uniform1f(u.t, t);
@@ -125,8 +110,8 @@ function draw() {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(dots.p);
   gl.bindBuffer(gl.ARRAY_BUFFER, dots.b);
-  gl.enableVertexAttribArray(dots.a);
-  gl.vertexAttribPointer(dots.a, 4, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(dots.a.a);
+  gl.vertexAttribPointer(dots.a.a, 4, gl.FLOAT, false, 0, 0);
   gl.uniform1f(dots.u.t, t); gl.uniform1f(dots.u.scale, ratio); gl.uniform3fv(dots.u.cam, cam);
   gl.uniform3fv(dots.u.color, fall); gl.uniform1f(dots.u.flat_, fall === FALLING.winter ? 0 : 1); gl.uniform1f(dots.u.dim, 1 - night * 0.3);
   gl.drawArrays(gl.POINTS, 0, 46);

@@ -1,5 +1,5 @@
 :root {
-  --ink: #14304a; --soft: #50667a; --paper: #eef3f6; --card: #fff; --line: #d3dde4; --link: #0b5c94; --hover: #e3ecf2;
+  --ink: #14304a; --soft: #465b6e; --paper: #eef3f6; --card: #fff; --line: #d3dde4; --link: #0b5c94; --hover: #e3ecf2;
   --burn: #f8b9af; --nonburn: #b4dbf4; --plastic: #fccf8a; --cans: #7fd6c6; --paper-c: #dcc7a3; --pet: #bfe08c; --cloth: #d6bff2; --other: #d5dbe4; --on: #14232f;
   --bar: #14304a; --sun: #ffd84a; --warn: #fff0c2; --danger: #a3221a;
   --r: 16px; --r-s: 10px; --wide: 76rem; --ease: cubic-bezier(.2, .8, .25, 1);
@@ -35,6 +35,11 @@ main { max-width: var(--wide); margin: 0 auto; padding: 1rem 1rem 2.5rem; }
 .nowrap { white-space: nowrap; }
 .lead { color: var(--soft); margin-top: .4rem; }
 .icon { width: 1.5rem; height: 1.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Nền theo mùa (sky.js) */
+#sky { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none; view-transition-name: sky; }
+::view-transition-old(sky) { display: none; }
+::view-transition-new(sky) { animation: none; }
 
 /* Thanh trên và điều hướng */
 .top { background: var(--bar); color: #fff; padding-top: env(safe-area-inset-top); }
@@ -355,7 +360,7 @@ details > div { padding: 0 .9rem .9rem; }
 .qr { width: 11rem; height: 11rem; display: block; }
 @media print {
   @page { size: A4 portrait; margin: 10mm; }
-  .top, .screen-only { display: none; }
+  .top, .screen-only, #sky { display: none; }
   html { overflow: visible; }
   body { padding: 0; background: #fff; min-height: 0; }
   main { padding: 0; max-width: none; }

@@ -11,7 +11,7 @@ Cần Node 20 trở lên, không phải cài thư viện nào.
 
 ## Đưa lên mạng
 
-Chép `index.html`, `styles.css`, `app.js`, `core.js`, `art.js`, `street.js`, `qr.js`, `sheet.js`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `data/`, `icons/`, `img/` lên một host tĩnh có HTTPS (GitHub Pages, Cloudflare Pages, Netlify). Không cần build. HTTPS là bắt buộc để cài app và dùng offline.
+Chép `index.html`, `styles.css`, `app.js`, `core.js`, `art.js`, `street.js`, `sky.js`, `gl.js`, `qr.js`, `sheet.js`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `data/`, `icons/`, `img/` lên một host tĩnh có HTTPS (GitHub Pages, Cloudflare Pages, Netlify). Không cần build. HTTPS là bắt buộc để cài app và dùng offline.
 
 Sửa bất kỳ file nào của app thì chạy `npm run stamp` trước khi đưa lên. Lệnh này ghi mã phiên bản mới vào `sw.js`; thiếu nó thì máy người dùng vẫn giữ bản cũ. `npm test` báo nếu quên.
 
@@ -39,3 +39,7 @@ Tiếng Việt là bản gốc, viết thẳng trong code qua hàm `_('...')`. B
 - Chung cư lớn ở 南千住: CSV và bảng web có chỗ khác nhau. Mục chọn theo tên toà nhà dùng bảng web.
 - 西尾久8丁目44番 có hai dòng khác nhau trong CSV, app hiện cả hai.
 - Lịch rác và nhựa được kiểm thử với bảng Tết trong あらかわ区報 No.1904 (15/12/2026 đến 17/1/2027).
+
+## Nền theo mùa
+
+`sky.js` vẽ nền 3D phía sau mọi trang: đông tuyết rơi, xuân cánh anh đào, hè bong bóng xà phòng (đom đóm khi máy bật nền tối), thu lá phong. Mùa lấy theo ngày hiện tại; trang Lịch lấy theo tháng đang xem. Màu ở `LOOK`, số hạt ở `COUNT`.
