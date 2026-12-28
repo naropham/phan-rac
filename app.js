@@ -2,6 +2,7 @@ import * as C from './core.js';
 import { ITEMS, CATEGORIES, SOURCES } from './data/items.js';
 import { icon, scene, season, seasonArt, areaMap, poster } from './art.js';
 import { qrSvg } from './qr.js';
+import { mountStreet } from './street.js';
 import { sheet, isUnknown } from './sheet.js';
 import * as L from './i18n.js';
 import { _ } from './i18n.js';
@@ -66,9 +67,10 @@ function breakNotice(s, date) {
 const timeOfDay = (h) => (h >= 5 && h < 10 ? 'morning' : h >= 10 && h < 16 ? 'day' : h >= 16 && h < 18 ? 'dusk' : 'night');
 const hero = (text, { slim, ...opts } = {}) => {
   const time = timeOfDay(C.tokyoNow().hour);
-  return `<section class="hero ${time} ${slim ? 'slim' : ''}">${text}${scene({ time, ...opts })}</section>`;
+  // Trang Hôm nay dùng ảnh thật 3D (street.js); các trang khác dùng dải tranh vẽ thấp.
+  return slim ? `<section class="hero ${time} slim">${text}${scene({ time, ...opts })}</section>`
+    : `<section class="hero ${time} photo"><div class="stage"></div><div class="words">${text}</div></section>`;
 };
-const bags = (cats) => cats.map((c) => [c, CATEGORIES[c].mark]);
 const tiles = (attr) => `<div class="tiles">${Object.entries(CATEGORIES).map(([k, c]) =>
   `<button type="button" class="${k}" data-${attr}="${k}" ${attr === 'filter' ? `aria-pressed="${filter === k}"` : ''}>${icon(k)}${mark(k)}<span>${_(c.vi)}</span></button>`).join('')}</div>`;
 
@@ -85,7 +87,7 @@ function viewToday() {
   const search = `<div class="searchbox">${icon('search')}<a class="searchlink" href="#tra-cuu">${_('Tìm món đồ: hộp sữa, 牛乳パック…')}</a></div>`;
   const s = schedule();
   if (!s) {
-    return `${hero(`<h1>${_('Hôm nay vứt rác gì?')}</h1><p>${_('Chọn địa chỉ ở Arakawa-ku để xem lịch đúng số nhà của bạn.')}</p>`, { bags: bags(['burn', 'plastic', 'cans']) })}
+    return `${hero(`<h1>${_('Hôm nay vứt rác gì?')}</h1><p>${_('Chọn địa chỉ ở Arakawa-ku để xem lịch đúng số nhà của bạn.')}</p>`)}
       ${search}<div class="cols even" style="margin-top:1rem">${addressForm()}<div id="side">${mapCard()}</div></div>
       <h2>${_('Xem cách phân loại')}</h2>${tiles('browse')}`;
   }
@@ -105,7 +107,7 @@ function viewToday() {
   }).join('');
   const unknown = C.SCHEDULED.some((c) => ['ask', 'own'].includes(s[c].x));
   return `${hero(`<p class="where"><a href="#dia-chi">${icon('pin')}${ja(placeName())}</a></p>
-    <h1>${_('Hôm nay, {date}', { date: `<span class="nowrap">${L.longDate(now.date)}</span>` })}</h1><p>${status}</p>`, { bags: past ? [] : bags(cats), vehicle: cats.length ? 'truck' : 'tram' })}
+    <h1>${_('Hôm nay, {date}', { date: `<span class="nowrap">${L.longDate(now.date)}</span>` })}</h1><p>${status}</p>`)}
     ${search}${remindNotice(now)}
     <div class="cols" style="margin-top:1rem"><div>${cats.length ? signs(cats, past ? 'past' : '') : ''}
     ${breakNotice(s, now.date)}
@@ -387,7 +389,8 @@ function openLink() {
 
 function about() {
   return `<section class="about small soft"><p>${_('Dữ liệu: danh sách ngày thu của 荒川区 (bản 15/12/2026) và bảng ngày thu trên web quận (28/12/2026). Trang này do cá nhân làm, không phải của quận. Nếu khác với bảng ở điểm rác thì theo bảng ở điểm rác.')}</p>
-    <p><a href="https://www.city.arakawa.tokyo.jp/portal/gomi/index.html" target="_blank" rel="noopener">${_('Trang rác của Arakawa-ku')}</a>. ${_('Hỏi về nhựa và tái chế: {a}. Hỏi về rác: {b}. Địa chỉ của bạn chỉ lưu trên máy này.', { a: tel(HOTLINE), b: tel('03-3892-4671') })}</p></section>`;
+    <p><a href="https://www.city.arakawa.tokyo.jp/portal/gomi/index.html" target="_blank" rel="noopener">${_('Trang rác của Arakawa-ku')}</a>. ${_('Hỏi về nhựa và tái chế: {a}. Hỏi về rác: {b}. Địa chỉ của bạn chỉ lưu trên máy này.', { a: tel(HOTLINE), b: tel('03-3892-4671') })}</p>
+    <p>${_('Ảnh đầu trang: {who}, giấy phép CC0.', { who: '<a href="https://commons.wikimedia.org/wiki/File:Toden_Arakawa_Line.jpg" target="_blank" rel="noopener">Drivephotographer, Wikimedia Commons</a>' })}</p></section>`;
 }
 
 // ---------- Ngôn ngữ ----------
@@ -417,6 +420,7 @@ function render(enter = false) {
   drawnFor = `${now.date}/${now.hour >= C.DEADLINE_HOUR}`;
   view.innerHTML = VIEWS[route()]();
   view.classList.toggle('enter', enter);
+  mountStreet(view.querySelector('.stage'), { time: timeOfDay(now.hour), season: season(Number(now.date.slice(5, 7))) });
   const tab = ['to-in', 'nha'].includes(route()) ? 'dia-chi' : route();
   document.querySelector('nav').style.setProperty('--i', Object.keys(VIEWS).indexOf(tab));
   document.querySelectorAll('nav a').forEach((a) => (a.hash === `#${tab}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));

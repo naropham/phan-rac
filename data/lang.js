@@ -340,6 +340,7 @@ export const TEXT = {
   "Tháo pin và bình ga trước.": ["Remove the batteries and gas canister first.", "先に電池とガスボンベを外す。"],
   "Cạnh tối đa 30cm và không có pin sạc thì bỏ rác không cháy.": ["Up to 30cm and without a rechargeable battery: non-burnable garbage.", "一辺30cmまでで充電池がなければ燃やさないごみ。"],
   "Mảnh xốp có cạnh tối đa 30cm thì bỏ rác nhựa.": ["Foam pieces up to 30cm go in plastic.", "一辺30cmまでの破片はプラスチック。"],
+  "Ảnh đầu trang: {who}, giấy phép CC0.": ["Header photo: {who}, CC0 license.", "トップ写真：{who}（CC0）"],
   "Cháy được": ["Burnable", "燃やす"],
   "Không cháy": ["Non-burn", "燃やさない"],
   "Lon, chai": ["Cans, glass", "びん・缶"],

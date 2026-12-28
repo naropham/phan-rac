@@ -11,7 +11,7 @@ Cần Node 20 trở lên, không phải cài thư viện nào.
 
 ## Đưa lên mạng
 
-Chép `index.html`, `styles.css`, `app.js`, `core.js`, `art.js`, `qr.js`, `sheet.js`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `data/`, `icons/` lên một host tĩnh có HTTPS (GitHub Pages, Cloudflare Pages, Netlify). Không cần build. HTTPS là bắt buộc để cài app và dùng offline.
+Chép `index.html`, `styles.css`, `app.js`, `core.js`, `art.js`, `street.js`, `qr.js`, `sheet.js`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `data/`, `icons/`, `img/` lên một host tĩnh có HTTPS (GitHub Pages, Cloudflare Pages, Netlify). Không cần build. HTTPS là bắt buộc để cài app và dùng offline.
 
 Sửa bất kỳ file nào của app thì chạy `npm run stamp` trước khi đưa lên. Lệnh này ghi mã phiên bản mới vào `sw.js`; thiếu nó thì máy người dùng vẫn giữ bản cũ. `npm test` báo nếu quên.
 
@@ -22,6 +22,10 @@ Chọn địa chỉ ở mục Địa chỉ, nhập các ngày còn thiếu, rồ
 ## Ngôn ngữ
 
 Tiếng Việt là bản gốc, viết thẳng trong code qua hàm `_('...')`. Bản tiếng Anh và tiếng Nhật nằm trong `data/lang.js`, khóa là câu tiếng Việt. Thêm hoặc sửa câu nào thì sửa cả ở đó, `npm test` báo nếu thiếu.
+
+## Ảnh 3D ở trang Hôm nay
+
+`img/tokyo-tram.webp` là ảnh thật của Drivephotographer trên Wikimedia Commons, giấy phép CC0 (dùng tự do, kể cả thương mại): https://commons.wikimedia.org/wiki/File:Toden_Arakawa_Line.jpg. `img/tokyo-tram-depth.webp` là bản đồ chiều sâu làm riêng cho ảnh này: đỏ là độ gần, xanh lá là bầu trời, xanh dương là chỗ phát sáng ban đêm. Đổi ảnh thì phải làm lại bản đồ này và sửa vị trí đèn trong `street.js`.
 
 ## Cập nhật dữ liệu
 

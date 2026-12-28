@@ -1,4 +1,4 @@
-// Đồ họa SVG nội tuyến: biểu tượng và cảnh phố ở đầu trang Hôm nay.
+// Đồ họa SVG nội tuyến: biểu tượng và cảnh phố ở đầu trang Lịch, Địa chỉ.
 
 const PATHS = {
   today: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
@@ -46,12 +46,8 @@ const tram = `<g class="truck"><path d="M0-14v-66q0-10 10-10h230q10 0 10 10v66z"
   <path d="M52-78h32v62H52zM168-78h32v62h-32z" fill="#e6dcc6"/><path d="M57-73h22v36H57zM173-73h22v36h-22z" fill="#5f8ba6"/>
   <path d="M105-90l20-18 20 18M108-108h34" fill="none" stroke="#33454f" stroke-width="3"/>${wheel(42)}${wheel(208)}</g>`;
 
-const bag = (cat, kanji, fromEnd) => `<g class="bag ${cat}" transform="translate(${872 - fromEnd * 43} 232)">
-  <path d="M-15 0q-9-6-5-20 3-12 14-17l-5-9q6 3 11 0 5 3 11 0l-5 9q11 5 14 17 4 14-5 20z"/>
-  <text y="-9" lang="ja">${kanji}</text></g>`;
-
-/** time: morning | day | dusk | night. bags: [loại, chữ]. vehicle: 'truck' | 'tram'. */
-export function scene({ time, bags = [], vehicle = 'truck' }) {
+/** time: morning | day | dusk | night. vehicle: 'truck' | 'tram'. */
+export function scene({ time, vehicle = 'truck' }) {
   const stars = [[740, 36], [800, 58], [900, 20], [1130, 95]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff"/>`).join('');
   return `<svg class="scene" viewBox="0 0 1200 260" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
   ${time === 'night' ? stars : ''}<circle class="s-sun" cx="1062" cy="58" r="27"/>
@@ -67,7 +63,7 @@ export function scene({ time, bags = [], vehicle = 'truck' }) {
   ${house(1054, 112, 64, 24, 's-near2')}
   <path class="s-wire" d="M-10 80Q180 104 372 84T778 84T1210 84M-10 92Q180 116 372 95T778 95T1210 95"/>${pole(372)}${pole(778)}${pole(1042)}
   <path class="s-walk" d="M0 222h1200v14H0z"/><path class="s-road" d="M0 236h1200v24H0z"/><path d="M0 249h1200" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="26 22"/>
-  ${bags.map(([c, k], i) => bag(c, k, bags.length - 1 - i)).join('')}<g transform="translate(${vehicle === 'tram' ? 860 : 902} 248)">${vehicle === 'tram' ? tram : truck}</g></svg>`;
+  <g transform="translate(${vehicle === 'tram' ? 860 : 902} 248)">${vehicle === 'tram' ? tram : truck}</g></svg>`;
 }
 
 // ---------- Dải tranh theo mùa ở đầu lịch tháng ----------

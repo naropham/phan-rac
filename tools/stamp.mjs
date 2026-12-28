@@ -9,7 +9,7 @@ export function version() {
   const files = [...sw.match(/FILES = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((f) => f !== './');
   const hash = createHash('sha256').update(sw.replace(/VERSION = '\w+'/, '').replaceAll('\r', ''));
   // Bỏ \r để Windows và GitHub ra cùng một mã.
-  for (const f of files) hash.update(f).update(f.endsWith('.png') ? readFileSync(at(f)) : readFileSync(at(f), 'utf8').replaceAll('\r', ''));
+  for (const f of files) hash.update(f).update(/\.(png|webp)$/.test(f) ? readFileSync(at(f)) : readFileSync(at(f), 'utf8').replaceAll('\r', ''));
   return hash.digest('hex').slice(0, 10);
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
