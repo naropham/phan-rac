@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as C from '../core.js';
+import { qrMatrix } from '../qr.js';
 import { ITEMS, CATEGORIES, SOURCES } from '../data/items.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/arakawa.json', import.meta.url)));
@@ -107,4 +108,26 @@ test('.ics: đúng giờ, dòng không quá 75 byte, bỏ kỳ nghỉ Tết', ()
   assert.match(text, /DTSTART:20270103T110000Z/);
   assert.doesNotMatch(text, /UID:(2026-12-31|2027-01-0[123])@/);
   for (const l of text.split('\r\n')) assert.ok(new TextEncoder().encode(l).length <= 75);
+});
+
+test('link toà nhà: mọi địa chỉ và chung cư đi rồi về đúng chỗ', () => {
+  const all = data.buildings.map((b) => ({ mode: 'building', building: b[0] }));
+  for (const town in data.areas) for (const chome in data.areas[town]) for (const [block] of data.areas[town][chome]) all.push({ mode: 'address', town, chome, block });
+  for (const s of all) assert.deepEqual(C.parsePlace(data, C.placeCode(s)), s);
+  const own = { mode: 'building', building: data.buildings[0][0], overrides: { cans: { d: [3] }, pet: { d: [1, 5], n: [2, 4] } } };
+  assert.deepEqual(C.parsePlace(data, C.placeCode(own)), own);
+  // Định dạng đã in ra giấy, không được đổi.
+  assert.equal(C.placeCode({ mode: 'address', town: '荒川', chome: '2', block: '3番' }), 'a/arakawa/2/3');
+});
+
+test('link hỏng hoặc có phần lạ thì không gây lỗi', () => {
+  for (const bad of ['', 'a', 'a/xxx/1/1', 'a/arakawa/99/1', 'a/arakawa/2/9999', 'b/xzzz', '%E0%A4%A']) assert.equal(C.parsePlace(data, bad), null, bad);
+  assert.deepEqual(C.parsePlace(data, 'a/arakawa/2/3&utm=1&cans=9&pet='), { mode: 'address', town: '荒川', chome: '2', block: '3番' });
+});
+
+test('mã QR: đúng kích thước, link quá dài thì báo lỗi', () => {
+  assert.equal(qrMatrix('a'.repeat(14)).length, 21);
+  assert.equal(qrMatrix('a'.repeat(15)).length, 25);
+  assert.equal(qrMatrix('a'.repeat(213)).length, 57);
+  assert.throws(() => qrMatrix('a'.repeat(214)), RangeError);
 });

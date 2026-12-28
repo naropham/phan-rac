@@ -1,6 +1,6 @@
 :root {
   --ink: #14304a; --soft: #50667a; --paper: #eef3f6; --card: #fff; --line: #d3dde4; --link: #0b5c94; --hover: #e3ecf2;
-  --burn: #f8b9af; --nonburn: #b4dbf4; --plastic: #fccf8a; --recycle: #a3dcc0; --other: #d5dbe4; --on: #14232f;
+  --burn: #f8b9af; --nonburn: #b4dbf4; --plastic: #fccf8a; --cans: #7fd6c6; --paper-c: #dcc7a3; --pet: #bfe08c; --cloth: #d6bff2; --other: #d5dbe4; --on: #14232f;
   --bar: #14304a; --sun: #ffd84a; --warn: #fff0c2; --danger: #a3221a;
   --r: 16px; --r-s: 10px; --wide: 76rem; --ease: cubic-bezier(.2, .8, .25, 1);
   color-scheme: light;
@@ -8,7 +8,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --ink: #e8eef3; --soft: #a5b6c4; --paper: #0e1922; --card: #172630; --line: #2f414d; --link: #8ac8f2; --hover: #20323e;
-    --burn: #e79a8f; --nonburn: #8fc4e2; --plastic: #e6b565; --recycle: #83c4a5; --other: #aeb6c2;
+    --burn: #e79a8f; --nonburn: #8fc4e2; --plastic: #e6b565; --cans: #62bcae; --paper-c: #c0aa85; --pet: #a3c76f; --cloth: #b9a0da; --other: #aeb6c2;
     --bar: #0a131a; --warn: #403515; --danger: #ffa79e; color-scheme: dark;
   }
 }
@@ -102,7 +102,8 @@ nav::before {
   background: var(--c, var(--other)); color: var(--on); font-weight: 800; font-size: 1.4rem; line-height: 1;
 }
 .burn { --c: var(--burn); } .nonburn { --c: var(--nonburn); } .plastic { --c: var(--plastic); }
-.cans, .paper, .pet, .cloth { --c: var(--recycle); } .sodai, .drop, .shop { --c: var(--other); }
+.cans { --c: var(--cans); } .paper { --c: var(--paper-c); } .pet { --c: var(--pet); } .cloth { --c: var(--cloth); }
+.sodai, .drop, .shop { --c: var(--other); }
 
 .board { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .sign { position: relative; overflow: hidden; display: flex; gap: 1rem; align-items: center; background: var(--c); color: var(--on); border-radius: var(--r); padding: 1.1rem; }
@@ -202,6 +203,7 @@ button:disabled { background: var(--hover); color: var(--soft); border-color: va
 @media (min-width: 48rem) { .cal td { height: clamp(5rem, 11.5vh, 7rem); padding: .5rem; } .cal .mark { width: 1.9rem; height: 1.9rem; font-size: 1.1rem; border-radius: 6px; } }
 .legend { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin-top: 1rem; padding: 0; list-style: none; }
 .legend li { display: flex; gap: .45rem; align-items: center; font-size: .92rem; }
+.legend .icon { width: 1.3rem; height: 1.3rem; color: var(--soft); }
 .legend .mark { width: 1.6rem; height: 1.6rem; font-size: .95rem; border-radius: 5px; }
 
 /* Biểu mẫu */
@@ -227,6 +229,50 @@ summary > .icon { width: 1.2rem; height: 1.2rem; color: var(--soft); transition:
 details[open] summary > .icon { transform: rotate(90deg); }
 details > div { padding: 0 .9rem .9rem; }
 .about { display: grid; gap: .5rem; }
+
+/* Tờ A4 cho toà nhà: luôn dùng màu sáng, kể cả khi máy ở chế độ tối */
+.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.btn:hover { background: var(--hover); border-color: var(--soft); }
+.sheet {
+  --ink: #14304a; --soft: #50667a; --line: #b9c6cf; --on: #14232f;
+  --burn: #f8b9af; --nonburn: #b4dbf4; --plastic: #fccf8a; --cans: #7fd6c6; --paper-c: #dcc7a3; --pet: #bfe08c; --cloth: #d6bff2;
+  background: #fff; color: var(--ink); max-width: 210mm; margin: 1.5rem auto 0; padding: 1.25rem; border: 1px solid var(--line); line-height: 1.35;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.sheet h2 { margin: 0; font-size: 1.8rem; }
+.sheet h2 span { font-size: 1.25rem; white-space: nowrap; }
+.sheet header p { font-size: 1.25rem; font-weight: 700; }
+.sheet ul { list-style: none; padding: 0; margin: .8rem 0; display: grid; gap: .4rem; }
+.sheet li { display: grid; grid-template-columns: auto auto 1fr; gap: .4rem .7rem; align-items: center; background: var(--c); color: var(--on); border-radius: 8px; padding: .5rem .7rem; break-inside: avoid; }
+.sheet li .mark { background: #fff; }
+.sheet .name b, .sheet .days b, .sheet .scan > * { display: block; }
+.sheet .name [lang=ja], .sheet .days [lang=ja] { font-size: .9rem; }
+.sheet .days, .sheet .how { grid-column: 1 / -1; }
+.sheet .days { font-size: 1.1rem; }
+.sheet .how { font-size: .85rem; }
+.sheet .blank { display: block; height: 2.2rem; background: #fff; border: 1px dashed #14232f; border-radius: 6px; }
+.sheet footer { display: grid; gap: .8rem; }
+.sheet footer > div { display: grid; gap: .4rem; font-size: .92rem; align-content: start; }
+.sheet .scan { font-size: 1.1rem; }
+.sheet .contact { border-top: 1px solid var(--line); padding-top: .4rem; font-size: 1rem; overflow-wrap: anywhere; }
+.sheet .source { margin-top: .6rem; font-size: .75rem; color: var(--soft); }
+.qr { width: 11rem; height: 11rem; display: block; }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  .top, .screen-only { display: none; }
+  html { overflow: visible; }
+  body { padding: 0; background: #fff; min-height: 0; }
+  main { padding: 0; max-width: none; }
+  .enter { animation: none; }
+  .sheet { border: 0; padding: 0; margin: 0; max-width: none; }
+}
+@media print, (min-width: 48rem) {
+  .sheet li { grid-template-columns: auto auto 11.5rem 11rem 1fr; padding: .5rem .8rem; }
+  .sheet .days, .sheet .how { grid-column: auto; }
+  .sheet .days { font-size: 1rem; }
+  .sheet .how { font-size: .78rem; }
+  .sheet footer { grid-template-columns: auto 1fr; align-items: center; }
+}
 
 /* Chuyển động chỉ chạy khi vào trang, không chạy lại mỗi lần bấm */
 @media (prefers-reduced-motion: no-preference) {

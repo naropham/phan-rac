@@ -1,6 +1,8 @@
 import * as C from './core.js';
 import { ITEMS, CATEGORIES, SOURCES } from './data/items.js';
 import { icon, scene } from './art.js';
+import { qrSvg } from './qr.js';
+import { sheet, isUnknown } from './sheet.js';
 
 const KEY = 'phan-rac:v1';
 const view = document.getElementById('view');
@@ -14,6 +16,8 @@ let month = null; // YYYY-MM đang xem
 let query = '';
 let filter = null;
 let drawnFor = '';
+let pending = null; // nơi ở trong link vừa mở, chờ người dùng đồng ý đổi
+let badLink = false;
 
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
@@ -30,11 +34,11 @@ const tel = (n) => `<a href="tel:${n.replaceAll('-', '')}">${n}</a>`;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const schedule = () => C.resolveSchedule(data, settings);
 
-function placeName() {
-  if (!settings) return '';
-  if (settings.mode === 'address') return `${settings.town}${settings.chome}丁目${settings.block}`;
-  if (settings.mode === 'building') return settings.building;
-  return settings.name || 'Lịch tự nhập';
+function placeName(p = settings) {
+  if (!p) return '';
+  if (p.mode === 'address') return `${p.town}${p.chome}丁目${p.block}`;
+  if (p.mode === 'building') return p.building;
+  return p.name || 'Lịch tự nhập';
 }
 
 // ---------- Hôm nay ----------
@@ -169,7 +173,7 @@ function viewCalendar() {
   const [y, m] = month.split('-').map(Number);
   return `<div class="cols"><div><div class="monthbar"><button type="button" data-month="-1" aria-label="Tháng trước">${icon('left')}</button><h1>Tháng ${m}/${y}</h1><button type="button" data-month="1" aria-label="Tháng sau">${icon('right')}</button></div>
     <div class="calbox"><table class="cal"><thead><tr>${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => `<th scope="col">${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-    <ul class="legend">${C.SCHEDULED.map((c) => `<li>${mark(c)}${CATEGORIES[c].vi}</li>`).join('')}</ul>
+    <ul class="legend">${C.SCHEDULED.map((c) => `<li>${mark(c)}${icon(c)}${CATEGORIES[c].vi}</li>`).join('')}</ul>
     ${breakNotice(s, now.date)}</div>
     <div><h2>Nhắc trên điện thoại</h2>
     <form class="panel" id="remind">
@@ -212,7 +216,7 @@ function addressForm() {
   if (mode === 'address') {
     const t = data.areas[town], b = t?.[chome];
     body = `<div class="row">
-      <label>Khu<select data-draft="town">${options(Object.keys(data.areas).map((x) => [x, `${x} (${TOWNS[x]})`]), town, 'Chọn khu')}</select></label>
+      <label>Khu<select data-draft="town">${options(Object.keys(data.areas).map((x) => [x, `${x} (${C.TOWNS[x]})`]), town, 'Chọn khu')}</select></label>
       <label>Chōme<select data-draft="chome" ${t ? '' : 'disabled'}>${options(Object.keys(t ?? {}).map((x) => [x, `${x}丁目`]), chome, 'Chọn chōme')}</select></label>
       <label>Số (番)<select data-draft="block" ${b ? '' : 'disabled'}>${options((b ?? []).map((e) => [e[0], e[0]]), block, 'Chọn số')}</select></label></div>
       <p class="small soft">Ví dụ 荒川2丁目3番4号: chọn 荒川, 2丁目, 3番. Có hai dòng (1) và (2) cho cùng một số thì đối chiếu với bảng ở điểm rác.</p>`;
@@ -228,7 +232,6 @@ function addressForm() {
     ${body}<button class="primary" ${canSave() ? '' : 'disabled'}>Lưu</button></form>`;
 }
 const canSave = () => draft.mode === 'custom' || (draft.mode === 'building' ? !!draft.building : !!(draft.town && draft.chome && draft.block));
-const TOWNS = { 南千住: 'Minamisenju', 荒川: 'Arakawa', 町屋: 'Machiya', 東尾久: 'Higashiogu', 西尾久: 'Nishiogu', 東日暮里: 'Higashinippori', 西日暮里: 'Nishinippori' };
 
 let openEditor = null;
 function editor(s) {
@@ -254,9 +257,59 @@ function editRule(cat, key, value) {
 
 function viewAddress() {
   const s = schedule();
-  return `<h1>Địa chỉ và ngày thu</h1><div class="cols even" style="margin-top:1.25rem">
-    ${s ? `<div class="stack">${addressForm()}${about()}</div><div><h2>Ngày thu ở ${ja(placeName())}</h2><p class="soft">Bảng ở điểm rác ghi khác? Mở từng loại để sửa.</p>${editor(s)}</div>` : `${addressForm()}${about()}`}</div>`;
+  return `<h1>Địa chỉ và ngày thu</h1>${badLink ? '<p class="notice">Link này không khớp địa chỉ nào trong dữ liệu. Hãy chọn địa chỉ ở dưới.</p>' : ''}<div class="cols even" style="margin-top:1.25rem">
+    ${s ? `<div class="stack">${addressForm()}${about()}</div><div><h2>Ngày thu ở ${ja(placeName())}</h2><p class="soft">Bảng ở điểm rác ghi khác? Mở từng loại để sửa.</p>${editor(s)}${sharePanel()}</div>` : `${addressForm()}${about()}`}</div>`;
 }
+
+// ---------- Link, mã QR và tờ A4 cho toà nhà ----------
+
+const placeUrl = () => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#nha=${C.placeCode(settings)}`;
+
+function sharePanel() {
+  if (!C.placeCode(settings)) return '';
+  return `<h2>Dán ở toà nhà</h2><div class="panel"><p>In tờ A4 song ngữ Việt - Nhật có mã QR. Ai quét mã cũng ra đúng lịch này, kể cả ngày bạn tự nhập.</p>
+    <div class="chips"><a class="btn" href="#to-in">Xem và in tờ A4</a><button type="button" data-copy>Chép link</button></div>
+    <p class="small" id="copy-msg" role="status"></p></div>`;
+}
+
+async function copyLink() {
+  const msg = view.querySelector('#copy-msg'), url = placeUrl();
+  try { await navigator.clipboard.writeText(url); msg.textContent = 'Đã chép link.'; } catch { msg.textContent = url; }
+}
+
+function viewSheet() {
+  const s = schedule();
+  if (!s || !C.placeCode(settings)) return '<h1>Tờ A4 cho toà nhà</h1><p class="lead">Tờ này chỉ có cho địa chỉ ở Arakawa-ku. <a href="#dia-chi">Chọn địa chỉ</a> trước.</p>';
+  const missing = C.SCHEDULED.filter((c) => isUnknown(s[c]));
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  return `<div class="screen-only stack"><h1>Tờ A4 cho toà nhà</h1>
+    ${local ? '<p class="notice"><b>Đang chạy thử trên máy:</b> mã QR này không mở được trên điện thoại. Hãy đưa trang lên mạng rồi mới in.</p>' : ''}
+    ${missing.length ? `<p class="notice"><b>Chưa có ngày:</b> ${missing.map((c) => CATEGORIES[c].vi).join('; ')}. <a href="#dia-chi">Nhập ngày</a> trước khi in, hoặc viết tay vào ô trống.</p>` : ''}
+    <div class="panel"><label>Dòng liên hệ (không bắt buộc)<input type="text" id="contact" maxlength="80" placeholder="Tên công ty quản lý, số điện thoại" value="${esc(settings.contact ?? '')}"></label>
+    <button type="button" class="primary" data-print>In hoặc lưu PDF</button>
+    <p class="small soft">Đổi ngày thu thì phải in lại: mã QR trên tờ cũ vẫn giữ ngày cũ.</p></div></div>
+    <div id="sheet">${sheetHtml()}</div>`;
+}
+const sheetHtml = () => sheet({ place: esc(placeName()), schedule: schedule(), qr: qrSvg(placeUrl(), 'Mã QR mở lịch của toà nhà'), contact: esc(settings.contact ?? '') });
+
+function viewLink() {
+  return `<div class="finder"><h1>Đổi sang lịch của ${ja(placeName(pending))}?</h1>
+    <p class="lead">Máy này đang dùng lịch của ${ja(placeName())}. Đổi thì các ngày bạn tự nhập cho nơi cũ sẽ mất.</p>
+    <div class="chips"><button type="button" class="primary" data-link="use">Đổi sang lịch này</button><button type="button" data-link="keep">Giữ lịch cũ</button></div></div>`;
+}
+
+// Mở từ mã QR: #nha=... Máy chưa có lịch thì dùng luôn, có rồi thì hỏi trước khi ghi đè.
+function openLink() {
+  pending = null;
+  badLink = false;
+  if (!location.hash.startsWith('#nha=')) return;
+  const place = C.parsePlace(data, location.hash.slice(5));
+  if (place && settings && C.placeCode(settings) !== C.placeCode(place)) { pending = place; return; }
+  if (place && !settings) save(place);
+  badLink = !place;
+  history.replaceState(null, '', place ? '#hom-nay' : '#dia-chi');
+}
+
 function about() {
   return `<section class="about small soft"><p>Dữ liệu: danh sách ngày thu của ${ja('荒川区')} (bản 15/12/2026) và bảng ngày thu trên web quận (28/12/2026). Trang này do cá nhân làm, không phải của quận. Nếu khác với bảng ở điểm rác thì theo bảng ở điểm rác.</p>
     <p><a href="https://www.city.arakawa.tokyo.jp/portal/gomi/index.html" target="_blank" rel="noopener">Trang rác của Arakawa-ku</a>. Hỏi về nhựa và tái chế: ${tel(HOTLINE)}. Hỏi về rác: ${tel('03-3892-4671')}. Địa chỉ của bạn chỉ lưu trên máy này.</p></section>`;
@@ -264,16 +317,17 @@ function about() {
 
 // ---------- Điều hướng ----------
 
-const VIEWS = { 'hom-nay': viewToday, 'tra-cuu': viewSearch, lich: viewCalendar, 'dia-chi': viewAddress };
-const route = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'hom-nay');
+const VIEWS = { 'hom-nay': viewToday, 'tra-cuu': viewSearch, lich: viewCalendar, 'dia-chi': viewAddress, 'to-in': viewSheet, nha: viewLink };
+const route = () => (pending ? 'nha' : location.hash.slice(1) in VIEWS && location.hash !== '#nha' ? location.hash.slice(1) : 'hom-nay');
 
 function render(enter = false) {
   const now = C.tokyoNow();
   drawnFor = `${now.date}/${now.hour >= C.DEADLINE_HOUR}`;
   view.innerHTML = VIEWS[route()]();
   view.classList.toggle('enter', enter);
-  document.querySelector('nav').style.setProperty('--i', Object.keys(VIEWS).indexOf(route()));
-  document.querySelectorAll('nav a').forEach((a) => (a.hash === `#${route()}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const tab = ['to-in', 'nha'].includes(route()) ? 'dia-chi' : route();
+  document.querySelector('nav').style.setProperty('--i', Object.keys(VIEWS).indexOf(tab));
+  document.querySelectorAll('nav a').forEach((a) => (a.hash === `#${tab}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
 }
 // Vẽ lại mà không làm mất focus bàn phím.
 function rerender() {
@@ -286,6 +340,7 @@ function rerender() {
 }
 
 addEventListener('hashchange', () => {
+  openLink();
   for (const k in draft) delete draft[k];
   render(true);
   scrollTo(0, 0);
@@ -304,6 +359,10 @@ view.addEventListener('input', (e) => {
     query = e.target.value;
     view.querySelector('#results').innerHTML = results();
   } else if (e.target.dataset.draft === 'name') draft.name = e.target.value;
+  else if (e.target.id === 'contact') {
+    save({ ...settings, contact: e.target.value.trim() });
+    view.querySelector('#sheet').innerHTML = sheetHtml();
+  }
 });
 
 view.addEventListener('change', (e) => {
@@ -319,7 +378,12 @@ view.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.example) {
+  if ('copy' in d) copyLink();
+  else if ('print' in d) print();
+  else if (d.link) {
+    if (d.link === 'use') save({ ...pending, reminder: settings.reminder, contact: settings.contact });
+    location.hash = 'hom-nay';
+  } else if (d.example) {
     query = view.querySelector('#q').value = d.example;
     view.querySelector('#results').innerHTML = results();
   } else if (d.browse) { filter = d.browse; query = ''; location.hash = 'tra-cuu'; }
@@ -348,7 +412,7 @@ view.addEventListener('submit', (e) => {
   const next = mode === 'address' ? { mode, town, chome, block } : mode === 'building' ? { mode, building } : { mode, name: name?.trim() };
   // Đổi nơi ở thì bỏ các ngày đã tự nhập cho nơi cũ.
   const same = settings && ['mode', 'town', 'chome', 'block', 'building'].every((k) => settings[k] === next[k]);
-  save({ ...next, reminder: settings?.reminder, overrides: same ? settings.overrides : undefined });
+  save({ ...next, reminder: settings?.reminder, contact: settings?.contact, overrides: same ? settings.overrides : undefined });
   if (mode === 'custom') { openEditor = 'burn'; if (route() === 'dia-chi') render(); else location.hash = 'dia-chi'; }
   else if (route() === 'hom-nay') { render(true); scrollTo(0, 0); }
   else location.hash = 'hom-nay';
@@ -360,6 +424,7 @@ try {
   const res = await fetch('data/arakawa.json');
   if (!res.ok) throw new Error(res.status);
   data = await res.json();
+  openLink();
   render(true);
 } catch {
   view.innerHTML = '<p class="loading">Không tải được dữ liệu lịch. Kiểm tra mạng rồi tải lại trang.</p>';

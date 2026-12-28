@@ -56,6 +56,11 @@ export function describeRule(rule) {
   return rule.n ? `${days} lần ${rule.n.join(', ')} trong tháng` : `${days} hằng tuần`;
 }
 
+export function describeRuleJa(rule) {
+  const days = rule.d.map((d) => '日月火水木金土'[d]).join('・');
+  return rule.n ? `第${rule.n.join('・')} ${days}曜日` : `毎週 ${days}曜日`;
+}
+
 export function resolveSchedule(data, settings) {
   if (!settings) return null;
   let ids = null;
@@ -70,6 +75,53 @@ export function resolveSchedule(data, settings) {
     schedule[c] = settings.overrides?.[c] ?? (ids ? data.rules[ids[i]] : { x: 'ask' });
   });
   return schedule;
+}
+
+// ---------- Link theo toà nhà ----------
+// a/arakawa/2/3 = 荒川2丁目3番; b/<mã> = chung cư lớn. Ngày tự nhập đi kèm: &cans=3 (hằng tuần), &pet=3-24 (lần 2, 4).
+// Link đã in ra giấy nên không được đổi định dạng này.
+
+export const TOWNS = { 南千住: 'Minamisenju', 荒川: 'Arakawa', 町屋: 'Machiya', 東尾久: 'Higashiogu', 西尾久: 'Nishiogu', 東日暮里: 'Higashinippori', 西日暮里: 'Nishinippori' };
+
+function shortCode(name) { // FNV-1a: mã ngắn, không phụ thuộc thứ tự trong dữ liệu
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(name)) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+  return 'x' + h.toString(36);
+}
+export const blockCode = (block) => block.match(/^(\d+)番$/)?.[1] ?? shortCode(block);
+
+export function placeCode(settings) {
+  const place = settings?.mode === 'address' ? ['a', TOWNS[settings.town].toLowerCase(), settings.chome, blockCode(settings.block)]
+    : settings?.mode === 'building' ? ['b', shortCode(settings.building)] : null;
+  if (!place) return null;
+  const own = SCHEDULED.filter((c) => settings.overrides?.[c]?.d?.length).map((c) => {
+    const { d, n } = settings.overrides[c];
+    return `&${c}=${d.join('')}${n ? `-${n.join('')}` : ''}`;
+  });
+  return place.join('/') + own.join('');
+}
+
+export function parsePlace(data, code) {
+  const [place, ...own] = code.split('&');
+  const [kind, a, chome, b] = place.split('/');
+  let settings;
+  if (kind === 'a') {
+    const town = Object.keys(TOWNS).find((t) => TOWNS[t].toLowerCase() === a);
+    const block = data.areas[town]?.[chome]?.find((e) => blockCode(e[0]) === b)?.[0];
+    settings = block && { mode: 'address', town, chome, block };
+  } else if (kind === 'b') {
+    const building = data.buildings.find((e) => shortCode(e[0]) === a)?.[0];
+    settings = building && { mode: 'building', building };
+  }
+  if (!settings) return null;
+  const digits = (s) => [...new Set(s)].map(Number).sort();
+  for (const part of own) {
+    const [, cat, d, n] = part.match(/^([a-z]+)=([0-6]+)(?:-([1-5]+))?$/) ?? [];
+    if (!SCHEDULED.includes(cat)) continue; // bỏ qua phần lạ, ví dụ utm
+    settings.overrides ??= {};
+    settings.overrides[cat] = n ? { d: digits(d), n: digits(n) } : { d: digits(d) };
+  }
+  return settings;
 }
 
 // ---------- Tìm kiếm ----------
